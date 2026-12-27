@@ -31,8 +31,8 @@ from dmdm import send_mail
 def send_mail(
     subject: str,
     message: str,
-    from_email: str,
-    recipient_list: List[str],
+    from_email: Optional[str] = None,
+    recipient_list: Optional[List[str]] = None,
     context: Optional[Dict] = None,
     request: Optional[HttpRequest] = None,
     fail_silently: bool = False,
@@ -44,6 +44,13 @@ def send_mail(
     reply_to: Optional[List[str]] = None,
     headers: Optional[Dict[str, str]] = None,
 ) -> int
+```
+
+To use Django's `DEFAULT_FROM_EMAIL`, omit `from_email` and pass the required
+`recipient_list` by keyword. Existing positional calls still work.
+
+```python
+send_mail("Hello", "Welcome!", recipient_list=["reader@example.org"])
 ```
 
 If you want to write your markdown in a template, just put the name of the template in `message` and add a `context`
