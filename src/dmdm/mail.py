@@ -51,8 +51,8 @@ class DMDM(EmailMultiAlternatives):
 def send_mail(
     subject: str,
     message: str,
-    from_email: str | None = None,
-    recipient_list: list[str] | None = None,
+    from_email: str | None,
+    recipient_list: list[str],
     context: dict | None = None,
     request: HttpRequest | None = None,
     fail_silently: bool = False,
@@ -65,9 +65,7 @@ def send_mail(
     attachments: list[tuple[str, Any, str]] | None = None,
     headers: dict[str, str] | None = None,
 ) -> int:
-    """Drop in replacement for django.core.email.send_mail."""
-    if recipient_list is None:
-        raise TypeError("send_mail() requires a recipient_list")
+    """Send Markdown mail, using Django's default sender if from_email is None."""
     connection = connection or get_connection(
         username=auth_user,
         password=auth_password,

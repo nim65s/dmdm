@@ -21,7 +21,7 @@ Write your email in markdown, and send them in txt & html.
 
 ## Usage
 
-This replaces django's `django.core.email.send_mail`, but the mail will have an html alternative rendered from the text
+This replaces django's `django.core.mail.send_mail`, but the mail will have an html alternative rendered from the text
 part with markdown. You can also provide a custom `css` and even images (that will be inlined) located in `image_root`.
 
 
@@ -31,8 +31,8 @@ from dmdm import send_mail
 def send_mail(
     subject: str,
     message: str,
-    from_email: Optional[str] = None,
-    recipient_list: Optional[List[str]] = None,
+    from_email: Optional[str],
+    recipient_list: List[str],
     context: Optional[Dict] = None,
     request: Optional[HttpRequest] = None,
     fail_silently: bool = False,
@@ -46,11 +46,10 @@ def send_mail(
 ) -> int
 ```
 
-To use Django's `DEFAULT_FROM_EMAIL`, omit `from_email` and pass the required
-`recipient_list` by keyword. Existing positional calls still work.
+As in Django, `from_email` is required. Pass `None` to use `DEFAULT_FROM_EMAIL`.
 
 ```python
-send_mail("Hello", "Welcome!", recipient_list=["reader@example.org"])
+send_mail("Hello", "Welcome!", None, ["reader@example.org"])
 ```
 
 If you want to write your markdown in a template, just put the name of the template in `message` and add a `context`
