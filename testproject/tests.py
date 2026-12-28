@@ -36,3 +36,24 @@ class TestDMDM(TestCase):
         self.assertIn("<h1>", mail.outbox[1].alternatives[0][0])
         self.assertNotIn("<h2>", mail.outbox[1].alternatives[0][0])
         self.assertIn("value", mail.outbox[1].alternatives[0][0])
+
+    def test_default_sender(self):
+        """Resolve the default at send time, without overriding explicit senders."""
+        recipients = ["recipient@example.org"]
+        with self.settings(DEFAULT_FROM_EMAIL="default@example.org"):
+            send_mail("subject", "body", None, recipients)
+            send_mail("subject", "body", "custom@example.org", recipients)
+        with self.settings(DEFAULT_FROM_EMAIL="changed@example.org"):
+            send_mail("subject", "body", None, recipients)
+
+        self.assertEqual(
+            [message.from_email for message in mail.outbox],
+            ["default@example.org", "custom@example.org", "changed@example.org"],
+        )
+
+    def test_required_arguments(self):
+        """As in Django, both sender and recipient arguments are required."""
+        with self.assertRaisesRegex(TypeError, "from_email"):
+            send_mail("subject", "body", recipient_list=["recipient@example.org"])
+        with self.assertRaisesRegex(TypeError, "recipient_list"):
+            send_mail("subject", "body", None)
