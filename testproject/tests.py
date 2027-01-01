@@ -21,6 +21,14 @@ class TestDMDM(TestCase):
         send_mail(subject, message, from_email, recipient_list)
 
         self.assertEqual(len(mail.outbox), 1)
+        parts = mail.outbox[0].message().get_payload()
+        self.assertEqual(len(parts), 2)
+        self.assertEqual(parts[0].get_content_type(), "text/plain")
+        self.assertEqual(parts[1].get_content_type(), "text/html")
+        self.assertIn(b"some", parts[0].get_payload(decode=True))
+        self.assertIn(b"some", parts[1].get_payload(decode=True))
+        self.assertIn(b"*some*", parts[0].get_payload(decode=True))
+        self.assertNotIn(b"*some*", parts[1].get_payload(decode=True))
         self.assertIn("<h2>", mail.outbox[0].alternatives[0][0])
         self.assertNotIn("<h1>", mail.outbox[0].alternatives[0][0])
 
@@ -33,6 +41,7 @@ class TestDMDM(TestCase):
         )
 
         self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("*some*", mail.outbox[0].body)
         self.assertIn("<h1>", mail.outbox[1].alternatives[0][0])
         self.assertNotIn("<h2>", mail.outbox[1].alternatives[0][0])
         self.assertIn("value", mail.outbox[1].alternatives[0][0])
