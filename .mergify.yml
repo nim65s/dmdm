@@ -3,10 +3,7 @@ pull_request_rules:
     conditions:
       - check-success = "lint"
       - check-success = "pre-commit.ci - pr"
-      - check-success = "test (3.10)"
-      - check-success = "test (3.11)"
-      - check-success = "test (3.12)"
-      - check-success = "test (3.13)"
+      - check-success = "test-all-python-django"
       - or:
         - approved-reviews-by = nim65s
         - author = nim65s

@@ -1,5 +1,7 @@
 """Main test code."""
 
+# from email.iterators import _structure
+
 from django.core import mail
 from django.test import TestCase
 
@@ -21,6 +23,14 @@ class TestDMDM(TestCase):
         send_mail(subject, message, from_email, recipient_list)
 
         self.assertEqual(len(mail.outbox), 1)
+        parts = mail.outbox[0].message().get_payload()
+        self.assertEqual(len(parts), 2)
+        self.assertEqual(parts[0].get_content_type(), "text/plain")
+        self.assertEqual(parts[1].get_content_type(), "text/html")
+        self.assertIn(b"some", parts[0].get_payload(decode=True))
+        self.assertIn(b"some", parts[1].get_payload(decode=True))
+        self.assertIn(b"*some*", parts[0].get_payload(decode=True))
+        self.assertNotIn(b"*some*", parts[1].get_payload(decode=True))
         self.assertIn("<h2>", mail.outbox[0].alternatives[0][0])
         self.assertNotIn("<h1>", mail.outbox[0].alternatives[0][0])
 
@@ -33,6 +43,7 @@ class TestDMDM(TestCase):
         )
 
         self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("*some*", mail.outbox[0].body)
         self.assertIn("<h1>", mail.outbox[1].alternatives[0][0])
         self.assertNotIn("<h2>", mail.outbox[1].alternatives[0][0])
         self.assertIn("value", mail.outbox[1].alternatives[0][0])
@@ -57,3 +68,22 @@ class TestDMDM(TestCase):
             send_mail("subject", "body", recipient_list=["recipient@example.org"])
         with self.assertRaisesRegex(TypeError, "recipient_list"):
             send_mail("subject", "body", None)
+
+    def test_inline_images(self):
+        subject = "subject"
+        from_email = "sender@example.org"
+        recipient_list = ["someone@example.com"]
+        message = "hello\n![cat](testproject/cat.png)"
+
+        send_mail(subject, message, from_email, recipient_list)
+
+        msg = mail.outbox[0].message()
+
+        # expected `_structure(msg)`:
+        # multipart/alternative
+        #     text/plain
+        #     multipart/related
+        #         text/html
+        #         image/png
+
+        self.assertEqual(len([p for p in msg.walk()]), 5)

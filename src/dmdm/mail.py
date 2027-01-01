@@ -1,14 +1,14 @@
 """Main source file."""
 
 from collections.abc import ItemsView
+from email.mime.image import MIMEImage
 from typing import Any
 
-from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.core.mail.backends.base import BaseEmailBackend
+from django.core.mail.message import SafeMIMEMultipart
 from django.http import HttpRequest
 from django.template.loader import get_template
-from django.utils.encoding import force_bytes
 from nmdmail.api import EmailContent
 
 
@@ -16,34 +16,45 @@ class DMDM(EmailMultiAlternatives):
     def __init__(
         self,
         *args,
-        html: str | None = None,
-        inline_images: ItemsView[str, bytes] | None = None,
+        inline_images: ItemsView[str, bytes] | list[tuple[str, bytes]] | None = None,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
-        if html is None:
-            raise AttributeError("you probably need html here")
-        self.attach_alternative(html, "text/html")
-        self.inline_images: ItemsView[str, bytes] | list[tuple[str, bytes]] = (
-            inline_images or []
-        )
+        self.inline_images: list[tuple[str, bytes]] = [
+            (x, y) for x, y in inline_images or []
+        ]
 
     def _add_bodies(self, msg):
-        msg.make_alternative()
-        encoding = self.encoding or settings.DEFAULT_CHARSET
-        for alternative in self.alternatives:
-            maintype, subtype = alternative.mimetype.split("/", 1)
-            content = alternative.content
-            if maintype == "text":
-                if isinstance(content, bytes):
-                    content = content.decode()
-                msg.add_alternative(content, subtype=subtype, charset=encoding)
-            else:
-                content = force_bytes(content, encoding=encoding, strings_only=True)
-                msg.add_alternative(content, maintype=maintype, subtype=subtype)
+        """inject inline images in django >= 6 (email.message.EmailMessage)"""
+        msg = super()._add_bodies(msg)
 
+        for part in msg.iter_parts():
+            if part.get_content_type() == "text/html":
+                for filename, data in self.inline_images:
+                    part.add_related(data, "image", "png", cid=filename)
+                break
+
+        return msg
+
+    def _create_alternatives(self, msg):
+        """inject inline images in django < 6 (email.message.Message)"""
+        msg = super()._create_alternatives(msg)
+
+        if not self.inline_images:
+            return msg
+
+        part = msg.get_payload()[-1]
+        related = SafeMIMEMultipart(
+            _subtype="related",
+            encoding=self.encoding or "utf-8",
+        )
+        related.attach(part)
         for filename, data in self.inline_images:
-            msg.get_payload()[-1].add_related(data, "image", "png", cid=filename)
+            image = MIMEImage(data, _subtype="png")
+            image.add_header("Content-ID", filename)
+            image.add_header("Content-Disposition", "inline")
+            related.attach(image)
+        msg.get_payload()[-1] = related
 
         return msg
 
@@ -79,15 +90,14 @@ def send_mail(
         body=content.text,
         from_email=from_email,
         to=recipient_list,
+        # bcc=bcc,
         connection=connection,
-        reply_to=reply_to,
+        attachments=attachments,
         headers=headers,
-        html=content.html,
+        alternatives=[(content.html, "text/html")],
+        # cc=cc,
+        reply_to=reply_to,
         inline_images=content.inline_images,
     )
-
-    if attachments:
-        for filename, data, mimetype in attachments:
-            mail.attach(filename, data, mimetype)
 
     return mail.send()

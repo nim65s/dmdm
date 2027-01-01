@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- fix embedding inline images in django 6
+- check support for all supported python and django versions
+
 ## [v4.0.0] - 2026-03-26
 
 - embed inline images as related to latest payload. fix displaying images in thunderbird.
