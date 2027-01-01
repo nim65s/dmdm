@@ -1,5 +1,7 @@
 """Main test code."""
 
+# from email.iterators import _structure
+
 from django.core import mail
 from django.test import TestCase
 
@@ -66,3 +68,22 @@ class TestDMDM(TestCase):
             send_mail("subject", "body", recipient_list=["recipient@example.org"])
         with self.assertRaisesRegex(TypeError, "recipient_list"):
             send_mail("subject", "body", None)
+
+    def test_inline_images(self):
+        subject = "subject"
+        from_email = "sender@example.org"
+        recipient_list = ["someone@example.com"]
+        message = "hello\n![cat](testproject/cat.png)"
+
+        send_mail(subject, message, from_email, recipient_list)
+
+        msg = mail.outbox[0].message()
+
+        # expected `_structure(msg)`:
+        # multipart/alternative
+        #     text/plain
+        #     multipart/related
+        #         text/html
+        #         image/png
+
+        self.assertEqual(len([p for p in msg.walk()]), 5)
